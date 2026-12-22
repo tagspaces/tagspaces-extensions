@@ -82,6 +82,7 @@
   "noLoop": "No Loop",
   "autoPlayBlocked": "Autoplay was blocked. Press play to start.",
   "thumbnailError": "The thumbnail could not be created: {{error}}",
+  "subtitles": "Subtitles",
   "frontmatter": "Frontmatter",
   "showFrontmatter": "Show Frontmatter",
   "hideFrontmatter": "Hide Frontmatter",

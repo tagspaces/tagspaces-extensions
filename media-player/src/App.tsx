@@ -24,7 +24,7 @@ import {
   sendMessageToHost,
   type MainMenuItem,
 } from '../../common/extension-ui';
-import Player from './MediaPlayer';
+import Player, { type SubtitlesSource } from './MediaPlayer';
 import { captureFrame } from './captureFrame';
 import { loadSettings, saveSettings, type Settings } from './settings';
 
@@ -71,14 +71,47 @@ const isVideoFile =
     pathOnly,
   );
 
-const encodedFileName = filePath ? extractFileName(filePath) : '';
+const encodedFileName = filePath ? extractFileName(pathOnly) : '';
 const fileName = decodeURIComponent(encodedFileName);
-const chaptersSrc = filePath
-  ? getMetaDirectoryPath(extractContainingDirectoryPath(filePath)) +
-    dirSeparator +
-    encodedFileName +
-    '.chapters.vtt'
-  : '';
+
+// Sidecar WebVTT files are looked up next to the file, by its name without
+// the extension: movie.mp4 -> movie.chapters.vtt, movie.vtt, movie.de.vtt
+const dirPath = extractContainingDirectoryPath(pathOnly);
+const baseName = encodedFileName.includes('.')
+  ? encodedFileName.slice(0, encodedFileName.lastIndexOf('.'))
+  : encodedFileName;
+const sidecar = (suffix: string) => dirPath + dirSeparator + baseName + suffix;
+
+const chapters = filePath
+  ? [
+      sidecar('.chapters.vtt'),
+      // the former location, in the TagSpaces metadata folder: .ts/movie.mp4.chapters.vtt
+      getMetaDirectoryPath(dirPath) +
+        dirSeparator +
+        encodedFileName +
+        '.chapters.vtt',
+    ]
+  : [];
+
+// the language of the host, e.g. de_DE -> de
+const language = playerLocale?.split('-')[0].toLowerCase();
+
+function getSubtitles(defaultLabel: string): SubtitlesSource[] {
+  if (!filePath) return [];
+  const subtitles: SubtitlesSource[] = [];
+  if (language) {
+    subtitles.push({
+      src: sidecar('.' + language + '.vtt'),
+      srcLang: language,
+      label:
+        new Intl.DisplayNames([playerLocale!], { type: 'language' }).of(
+          language,
+        ) || language,
+    });
+  }
+  subtitles.push({ src: sidecar('.vtt'), label: defaultLabel });
+  return subtitles;
+}
 
 export default function App() {
   const { t } = useTranslation();
@@ -243,7 +276,8 @@ export default function App() {
               title={fileName}
               audio={audio}
               loop={settings.loop === 'loopOne'}
-              chaptersSrc={chaptersSrc}
+              chapters={chapters}
+              subtitles={getSubtitles(t('subtitles'))}
               mediaRef={mediaRef}
               onLoadedMetadata={onLoadedMetadata}
               onVolumeChange={onVolumeChange}
