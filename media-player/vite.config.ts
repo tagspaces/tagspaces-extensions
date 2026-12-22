@@ -9,6 +9,22 @@ export default defineConfig(({ mode }) => {
       sourcemap: mode === 'development', // Enable sourcemap only in development mode
       outDir: 'build',
     },
+    resolve: {
+      // ../common/extension-ui is imported as source: resolve its
+      // dependencies from this extension's node_modules
+      dedupe: [
+        'react',
+        'react-dom',
+        'react-i18next',
+        '@mui/material',
+        '@mui/icons-material',
+        '@emotion/react',
+        '@emotion/styled',
+      ],
+    },
+    server: {
+      fs: { allow: ['.', '../common'] },
+    },
     plugins: [react()],
   };
 });

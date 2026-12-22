@@ -5,6 +5,7 @@ import MenuItem from '@mui/material/MenuItem';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import Checkbox from '@mui/material/Checkbox';
+import Radio from '@mui/material/Radio';
 import Fab from '@mui/material/Fab';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -26,6 +27,11 @@ export type MainMenuItem = {
   action: () => void;
   /** Makes the item a toggle: a checkbox shows its state, the menu stays open on click */
   checked?: boolean;
+  /** Shows the toggle state as a radio button, for one of several exclusive options */
+  radio?: boolean;
+  disabled?: boolean;
+  /** Draws a separator line below the item */
+  divider?: boolean;
 };
 
 const SOURCE_LINK = 'https://github.com/tagspaces/tagspaces-extensions';
@@ -37,7 +43,8 @@ function openLinkExternally(link: string) {
 /**
  * Floating action button opening the extension menu. An "About" item, whose
  * dialog links to `helpLink`, is always appended. Picking an item closes the
- * menu, except for toggles (items with `checked`), which show a checkbox instead.
+ * menu, except for toggles (items with `checked`), which show a checkbox (or a
+ * radio button, with `radio`) instead.
  */
 export default function MainMenu({
   menuItems,
@@ -72,12 +79,21 @@ export default function MainMenu({
       >
         {items.map((item) => {
           const isToggle = item.checked !== undefined;
+          const Indicator = item.radio ? Radio : Checkbox;
           return (
             <MenuItem
               key={item.id}
               data-tid={item.id + 'TID'}
-              role={isToggle ? 'menuitemcheckbox' : 'menuitem'}
+              role={
+                isToggle
+                  ? item.radio
+                    ? 'menuitemradio'
+                    : 'menuitemcheckbox'
+                  : 'menuitem'
+              }
               aria-checked={isToggle ? item.checked : undefined}
+              disabled={item.disabled}
+              divider={item.divider}
               onClick={() => {
                 if (!isToggle) setAnchorEl(null);
                 item.action();
@@ -87,7 +103,7 @@ export default function MainMenu({
               <ListItemText>{item.name}</ListItemText>
               {isToggle && (
                 // display only: the click is handled by the MenuItem
-                <Checkbox
+                <Indicator
                   size="small"
                   checked={item.checked}
                   tabIndex={-1}
@@ -117,6 +133,7 @@ export default function MainMenu({
         <MoreIcon />
       </Fab>
       <Dialog
+        data-tid="AboutDialogTID"
         open={isAboutOpen}
         onClose={() => setAboutOpen(false)}
         aria-labelledby="about-dialog-title"
@@ -155,6 +172,7 @@ export default function MainMenu({
             {t('help')}
           </Button>
           <Button
+            data-tid="AboutDialogOkTID"
             color="primary"
             variant="contained"
             onClick={() => setAboutOpen(false)}

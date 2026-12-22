@@ -1,6 +1,7 @@
 declare module '@tagspaces/tagspaces-common/AppConfig' {
   export const mediaProtocol: string;
   export const isWeb: boolean;
+  export const isElectron: boolean;
   export const dirSeparator: string;
 }
 

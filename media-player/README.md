@@ -1,12 +1,8 @@
-# Player: React (Default Layout)
+# Media Player
 
-This example demonstrates setting up and customizing the Default Layout using Vidstack Player React.
+A TagSpaces extension for playing audio and video files, based on [Video.js](https://videojs.org) 10 (`@videojs/react`).
 
-The [Default Layout][default-layout] is our production-ready player UI. If you're looking for
-something pre-designed and ready out of the box then this is the best option. You can easily
-customize the icons, branding, colors, and components to your liking.
-
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)][stackblitz-demo]
-
-[default-layout]: https://vidstack.io/docs/player/components/layouts/default-layout
-[stackblitz-demo]: https://stackblitz.com/fork/github/vidstack/examples/tree/main/player/react/default-layout?title=Vidstack%20Player%20-%20React%20%28Default%20Layout%29&file=src/main.ts&showSidebar=1
+- `npm run dev` starts the Vite dev server, `npm run build` builds the extension into `build/`
+- The extension menu and its About dialog come from the shared `../common/extension-ui` module
+- Settings (auto-play, video output, loop mode, volume) are stored in the `viewerAudioVideoSettings` local storage key
+- Chapters are read from `<file name>.chapters.vtt` in the `.ts` folder next to the file and shown on the time slider

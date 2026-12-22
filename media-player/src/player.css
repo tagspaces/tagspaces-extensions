@@ -1,91 +1,21 @@
-@import '@vidstack/react/player/styles/default/theme.css';
-@import '@vidstack/react/player/styles/default/layouts/audio.css';
-@import '@vidstack/react/player/styles/default/layouts/video.css';
+/* Placement of the Video.js skins in the viewer, see #root in document.css */
 
-.player {
-  --brand-color: #f5f5f5;
-  --focus-color: #4e9cf6;
-
-  --audio-brand: var(--brand-color);
-  --audio-focus-ring-color: var(--focus-color);
-  --audio-border-radius: 2px;
-
-  --video-brand: var(--brand-color);
-  --video-focus-ring-color: var(--focus-color);
-  --video-border-radius: 2px;
-
-  /* 👉 https://vidstack.io/docs/player/components/layouts/default#css-variables for more. */
+.video-player {
+  --media-border-radius: 0;
 }
 
-.player[data-view-type='audio'] .vds-poster {
-  display: none;
+/* Keep the control bar clear of the menu button (bottom right, 50px wide at
+   20px from the edge) and of the iOS home indicator. In fullscreen the menu
+   button is not shown. */
+.video-player:not(:fullscreen) .video-controls-content {
+  right: 80px;
+}
+.video-player .video-controls-content {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
 }
 
-.vds-poster {
-  width: 100%;
-  height: auto;
-}
-
-/* Vertically center the audio controls bar within the full-height viewer.
-   The two --audio-*-size vars control the button sizes — bump them to make
-   the audio controls bigger (defaults are 36px / 32px). */
-.player[data-view-type='audio'] {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  --audio-button-size: 44px;
-  --audio-play-button-size: 40px;
-}
-
-/* Center the audio control buttons within the bar. */
-.player[data-view-type='audio'] .vds-controls-group {
-  justify-content: center;
-}
-
-/* Keep the audio seek bar visible even when paused so the controls
-   don't collapse/disappear automatically (Vidstack hides the time
-   slider while paused by default). */
-.player[data-view-type='audio'] .vds-audio-layout .vds-time-slider {
-  opacity: 1;
-  max-width: 100%;
-  transform: scaleX(1);
-  visibility: visible;
-}
-
-/* Vidstack swaps the title and the time-slider: while paused it shows the
-   (marquee) title in the same row the slider occupies. Since we force the
-   slider to stay visible while paused, suppress the title so it can't scroll
-   over the track. */
-.player[data-view-type='audio'] .vds-audio-layout .vds-title {
-  opacity: 0;
-  margin: 0;
-  max-width: 0;
-  transition: none;
-}
-
-.player[data-view-type='video'] {
-  aspect-ratio: 16 /9;
-}
-
-/* Reserve room on the right of the video controls bar (e.g. for the
-   host's floating menu button). Audio controls stay centered, so this
-   padding must NOT apply to them. */
-.player[data-view-type='video'] .vds-controls-group {
-  padding-right: 70px !important;
-}
-
-/* Lift the video controls off the very bottom edge so they don't clash with
-   the iOS home-indicator / bottom swipe-up gesture area. Adds the device
-   safe-area inset (0 on non-iOS) plus a small constant — tweak the 16px. */
-.player[data-view-type='video'] .vds-controls {
-  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
-}
-
-.src-buttons {
-  display: flex;
-  align-items: center;
-  justify-content: space-evenly;
-  margin-top: 40px;
-  margin-inline: auto;
-  max-width: 300px;
+/* The audio controls are a bar, vertically centered */
+.audio-player {
+  width: auto;
+  margin-inline: 20px;
 }

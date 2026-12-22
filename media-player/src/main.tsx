@@ -1,12 +1,19 @@
-import React from 'react';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import './i18n';
+import { MUIThemeProvider } from '../../common/extension-ui';
+import App from './App';
 
-import ReactDOM from 'react-dom/client';
+const theme = new URLSearchParams(window.location.search).get('theme');
+// MUIThemeProvider picks its light or dark mode from window.theme
+if (theme) {
+  (window as any).theme = theme;
+}
 
-import { Player } from './player';
-
-const root = document.getElementById('root')!;
-ReactDOM.createRoot(root).render(
-  <React.StrictMode>
-    <Player />
-  </React.StrictMode>
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <MUIThemeProvider>
+      <App />
+    </MUIThemeProvider>
+  </StrictMode>,
 );
