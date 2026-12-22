@@ -1,7 +1,7 @@
 {
-  "name": "@tagspaces/html-viewer",
+  "name": "@tagspaces/slides-viewer",
   "version": "1.0.260",
-  "description": "A TagSpaces extension allowing opening of HTML files.",
+  "description": "A TagSpaces extension allowing you to open reveal.js slide presentations.",
   "homepage": "https://www.tagspaces.org",
   "main": "main.js",
   "author": {

@@ -1,7 +1,7 @@
 {
-  "name": "@tagspaces/url-viewer",
+  "name": "@tagspaces/msg-viewer",
   "version": "1.0.260",
-  "description": "A TagSpaces extension allowing you to open url files created from web-browsers or bookmark manangers.",
+  "description": "A TagSpaces extension allowing you to open and read Outlook email files (MSG).",
   "homepage": "https://www.tagspaces.org",
   "main": "main.js",
   "author": {
