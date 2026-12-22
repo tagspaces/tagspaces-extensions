@@ -5,16 +5,52 @@ import ZoomInIcon from '@mui/icons-material/ZoomIn';
 import ZoomOutIcon from '@mui/icons-material/ZoomOut';
 import CenterFocusStrongIcon from '@mui/icons-material/CenterFocusStrong';
 import WrapTextIcon from '@mui/icons-material/WrapText';
+import LightbulbIcon from '@mui/icons-material/Lightbulb';
+import HighlightIcon from '@mui/icons-material/Highlight';
 import FormatListNumberedIcon from '@mui/icons-material/FormatListNumbered';
 import PrintIcon from '@mui/icons-material/Print';
 import { MainMenu, useEventListener } from '../../../common/extension-ui';
 import { sendMessageToHost } from '../utils';
 import { useTranslation } from 'react-i18next';
 
+/** Suggestions popping up while typing; Ctrl+Space still opens them on demand. */
+function autocompletionOptions(enabled: boolean): monaco.editor.IEditorOptions {
+  return {
+    quickSuggestions: enabled
+      ? monaco.editor.EditorOptions.quickSuggestions.defaultValue
+      : false,
+    suggestOnTriggerCharacters: enabled,
+  };
+}
+
+/** Highlighting of the other occurrences of the selection or the word at the cursor. */
+function wordHighlightOptions(enabled: boolean): monaco.editor.IEditorOptions {
+  return {
+    selectionHighlight: enabled,
+    occurrencesHighlight: enabled
+      ? monaco.editor.EditorOptions.occurrencesHighlight.defaultValue
+      : 'off',
+  };
+}
+
 export const Editor: React.FC = () => {
   const { t } = useTranslation();
   const [editor, setEditor] =
     useState<monaco.editor.IStandaloneCodeEditor | null>(null);
+  // on/off state of the toggles in the menu (shown there as checkboxes)
+  const [lineNumbersOn, setLineNumbersOn] = useState(
+    () => getSettings('lineNumbers') !== 'off'
+  );
+  const [wordWrapOn, setWordWrapOn] = useState(
+    () => getSettings('wordWrap') === 'on'
+  );
+  // autocompletion and word highlighting default to on: only `false` disables them
+  const [autocompletionOn, setAutocompletionOn] = useState(
+    () => getSettings('autocompletion') !== false
+  );
+  const [wordHighlightOn, setWordHighlightOn] = useState(
+    () => getSettings('wordHighlight') !== false
+  );
   const monacoEl = useRef<HTMLDivElement | null>(null);
   const changeListener = useRef<monaco.IDisposable | null>(null);
   //const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
@@ -236,9 +272,11 @@ export const Editor: React.FC = () => {
       enabled: false,
     },
     readOnly: readOnly(),
-    lineNumbers: getSettings('lineNumbers'),
+    lineNumbers: lineNumbersOn ? 'on' : 'off',
     fontSize: getSettings('fontSize'),
-    wordWrap: getSettings('wordWrap'),
+    wordWrap: wordWrapOn ? 'on' : 'off',
+    ...autocompletionOptions(autocompletionOn),
+    ...wordHighlightOptions(wordHighlightOn),
   } as monaco.editor.IEditorConstructionOptions;
 
   useEffect(() => {
@@ -277,19 +315,10 @@ export const Editor: React.FC = () => {
 
   const toggleLineNumbers = () => {
     if (editor) {
-      const areLineNumbersVisible = editor
-        .getOptions()
-        .get(monaco.editor.EditorOption.lineNumbers);
-
-      // Determine whether line numbers are visible
-      const isLineNumbersOn =
-        areLineNumbersVisible.renderType ===
-        monaco.editor.RenderLineNumbersType.On;
-
-      editor.updateOptions({
-        lineNumbers: isLineNumbersOn ? 'off' : 'on',
-      });
-      saveSettings('lineNumbers', isLineNumbersOn ? 'off' : 'on');
+      const on = !lineNumbersOn;
+      editor.updateOptions({ lineNumbers: on ? 'on' : 'off' });
+      saveSettings('lineNumbers', on ? 'on' : 'off');
+      setLineNumbersOn(on);
     }
   };
 
@@ -301,16 +330,28 @@ export const Editor: React.FC = () => {
 
   const toggleWordWrap = () => {
     if (editor) {
-      const currentWordWrap = editor
-        .getOptions()
-        .get(monaco.editor.EditorOption.wordWrap);
+      const on = !wordWrapOn;
+      editor.updateOptions({ wordWrap: on ? 'on' : 'off' });
+      saveSettings('wordWrap', on ? 'on' : 'off');
+      setWordWrapOn(on);
+    }
+  };
 
-      const toggledValue = currentWordWrap === 'off' ? 'on' : 'off';
+  const toggleAutocompletion = () => {
+    if (editor) {
+      const on = !autocompletionOn;
+      editor.updateOptions(autocompletionOptions(on));
+      saveSettings('autocompletion', on);
+      setAutocompletionOn(on);
+    }
+  };
 
-      editor.updateOptions({
-        wordWrap: toggledValue,
-      });
-      saveSettings('wordWrap', toggledValue);
+  const toggleWordHighlight = () => {
+    if (editor) {
+      const on = !wordHighlightOn;
+      editor.updateOptions(wordHighlightOptions(on));
+      saveSettings('wordHighlight', on);
+      setWordHighlightOn(on);
     }
   };
 
@@ -405,6 +446,7 @@ export const Editor: React.FC = () => {
             icon: <FormatListNumberedIcon />,
             name: t('toggleLineNumbers'),
             action: toggleLineNumbers,
+            checked: lineNumbersOn,
           },
           {
             id: 'zoomInID',
@@ -429,6 +471,21 @@ export const Editor: React.FC = () => {
             icon: <WrapTextIcon />,
             name: t('toggleWordWrap'),
             action: toggleWordWrap,
+            checked: wordWrapOn,
+          },
+          {
+            id: 'autocompletionId',
+            icon: <LightbulbIcon />,
+            name: t('toggleAutocompletion'),
+            action: toggleAutocompletion,
+            checked: autocompletionOn,
+          },
+          {
+            id: 'wordHighlightId',
+            icon: <HighlightIcon />,
+            name: t('toggleWordHighlight'),
+            action: toggleWordHighlight,
+            checked: wordHighlightOn,
           },
           {
             id: 'print',

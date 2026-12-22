@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
+import Checkbox from '@mui/material/Checkbox';
 import Fab from '@mui/material/Fab';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -23,6 +24,8 @@ export type MainMenuItem = {
   icon?: ReactNode;
   name: string;
   action: () => void;
+  /** Makes the item a toggle: a checkbox shows its state, the menu stays open on click */
+  checked?: boolean;
 };
 
 const SOURCE_LINK = 'https://github.com/tagspaces/tagspaces-extensions';
@@ -33,7 +36,8 @@ function openLinkExternally(link: string) {
 
 /**
  * Floating action button opening the extension menu. An "About" item, whose
- * dialog links to `helpLink`, is always appended. Picking an item closes the menu.
+ * dialog links to `helpLink`, is always appended. Picking an item closes the
+ * menu, except for toggles (items with `checked`), which show a checkbox instead.
  */
 export default function MainMenu({
   menuItems,
@@ -66,19 +70,35 @@ export default function MainMenu({
         open={Boolean(anchorEl)}
         onClose={() => setAnchorEl(null)}
       >
-        {items.map((item) => (
-          <MenuItem
-            key={item.id}
-            data-tid={item.id + 'TID'}
-            onClick={() => {
-              setAnchorEl(null);
-              item.action();
-            }}
-          >
-            <ListItemIcon>{item.icon}</ListItemIcon>
-            <ListItemText>{item.name}</ListItemText>
-          </MenuItem>
-        ))}
+        {items.map((item) => {
+          const isToggle = item.checked !== undefined;
+          return (
+            <MenuItem
+              key={item.id}
+              data-tid={item.id + 'TID'}
+              role={isToggle ? 'menuitemcheckbox' : 'menuitem'}
+              aria-checked={isToggle ? item.checked : undefined}
+              onClick={() => {
+                if (!isToggle) setAnchorEl(null);
+                item.action();
+              }}
+            >
+              <ListItemIcon>{item.icon}</ListItemIcon>
+              <ListItemText>{item.name}</ListItemText>
+              {isToggle && (
+                // display only: the click is handled by the MenuItem
+                <Checkbox
+                  size="small"
+                  checked={item.checked}
+                  tabIndex={-1}
+                  // no padding, so toggle rows are as high as the other items
+                  sx={{ ml: 2, p: 0, pointerEvents: 'none' }}
+                  slotProps={{ input: { 'aria-hidden': true } }}
+                />
+              )}
+            </MenuItem>
+          );
+        })}
       </Menu>
       <Fab
         id="extFabMenu"
@@ -107,18 +127,23 @@ export default function MainMenu({
         </DialogTitle>
         <DialogContent>
           <DialogContentText>
-            This extension is licensed under the permissive MIT license. The
-            source code can be found in this git repository{' '}
-            <Link
-              href={SOURCE_LINK}
-              onClick={(event) => {
-                event.preventDefault();
-                openLinkExternally(SOURCE_LINK);
+            {/* <link/> in the translation is replaced by this repository link */}
+            <Trans
+              i18nKey="aboutLicense"
+              components={{
+                link: (
+                  <Link
+                    href={SOURCE_LINK}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      openLinkExternally(SOURCE_LINK);
+                    }}
+                  >
+                    github.com/tagspaces/tagspaces-extensions
+                  </Link>
+                ),
               }}
-            >
-              github.com/tagspaces/tagspaces-extensions
-            </Link>
-            .
+            />
           </DialogContentText>
         </DialogContent>
         <DialogActions style={{ justifyContent: 'space-between' }}>
