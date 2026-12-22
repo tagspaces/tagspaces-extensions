@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { MainMenu } from '@tagspaces/tagspaces-extension-ui';
 import { useTranslation } from 'react-i18next';
 import SearchIcon from '@mui/icons-material/Search';
 import PauseIcon from '@mui/icons-material/Pause';
@@ -9,6 +8,7 @@ import TreeIcon from '@mui/icons-material/AccountTree';
 import CodeIcon from '@mui/icons-material/Code';
 import InfoIcon from '@mui/icons-material/InfoOutlined';
 import SettingsIcon from '@mui/icons-material/Settings';
+import PrintIcon from '@mui/icons-material/Print';
 import LinkIcon from '@mui/icons-material/Link';
 import {
   Button,
@@ -17,9 +17,8 @@ import {
   DialogContent,
   DialogTitle,
 } from '@mui/material';
-import DialogCloseButton from './DialogCloseButton';
+import { MainMenu, DialogCloseButton } from '../../common/extension-ui';
 import MindMapViewer from './MindMapViewer';
-import { sendMessageToHost } from './utils';
 
 const Menu: React.FC<{
   toggleViewSource: () => void;
@@ -99,12 +98,7 @@ const Menu: React.FC<{
   return (
     <>
       <MainMenu
-        aboutLink={() => {
-          sendMessageToHost({
-            command: 'openLinkExternally',
-            link: 'https://docs.tagspaces.org/extensions/md-editor',
-          });
-        }}
+        helpLink="https://docs.tagspaces.org/extensions/md-editor"
         menuItems={[
           {
             id: 'switchEditorID',
@@ -168,15 +162,11 @@ const Menu: React.FC<{
           },
           {
             id: 'print',
+            icon: <PrintIcon />,
             name: t('print'),
             action: () => {
               setTimeout(() => window.print(), 100);
             },
-          },
-          {
-            id: 'about',
-            name: t('about'),
-            action: () => {},
           },
         ]}
       />

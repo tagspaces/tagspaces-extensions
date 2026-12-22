@@ -1,16 +1,13 @@
-import React, { useContext, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as monaco from 'monaco-editor';
-import {
-  ColorModeContext,
-  MainMenu,
-  useEventListener,
-} from '@tagspaces/tagspaces-extension-ui';
 import FindInPageIcon from '@mui/icons-material/FindInPage';
 import ZoomInIcon from '@mui/icons-material/ZoomIn';
 import ZoomOutIcon from '@mui/icons-material/ZoomOut';
 import CenterFocusStrongIcon from '@mui/icons-material/CenterFocusStrong';
 import WrapTextIcon from '@mui/icons-material/WrapText';
 import FormatListNumberedIcon from '@mui/icons-material/FormatListNumbered';
+import PrintIcon from '@mui/icons-material/Print';
+import { MainMenu, useEventListener } from '../../../common/extension-ui';
 import { sendMessageToHost } from '../utils';
 import { useTranslation } from 'react-i18next';
 
@@ -22,7 +19,6 @@ export const Editor: React.FC = () => {
   const changeListener = useRef<monaco.IDisposable | null>(null);
   //const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   //const modelRef = useRef<monaco.editor.ITextModel | null>(null);
-  const colorMode = useContext(ColorModeContext);
   // @ts-ignore
   const readOnly = () => !window.editMode;
   // @ts-ignore
@@ -59,14 +55,8 @@ export const Editor: React.FC = () => {
   });
 
   useEventListener('themeChanged', () => {
-    console.log('themeChanged: event triggered');
-    //forceUpdate();
-    if (monacoEl.current) {
-      // @ts-ignore
-      console.log('themeChanged: ' + window.theme + ' event triggered');
-      // @ts-ignore
-      colorMode.setMode(window.theme === 'dark' ? 'dark' : 'light');
-    }
+    // @ts-ignore
+    monaco.editor.setTheme(window.theme === 'dark' ? 'vs-dark' : 'vs');
   });
 
   useEventListener('keydown', (event: Event) => {
@@ -240,7 +230,7 @@ export const Editor: React.FC = () => {
     automaticLayout: true,
     scrollBeyondLastLine: false,
     fixedOverflowWidgets: true,
-    theme: isDarkMode ? 'vs-dark' : 'light',
+    theme: isDarkMode ? 'vs-dark' : 'vs',
     language: getLanguage(), //'javascript',
     minimap: {
       enabled: false,
@@ -402,12 +392,7 @@ export const Editor: React.FC = () => {
         ref={monacoEl}
       ></div>
       <MainMenu
-        aboutLink={() => {
-          sendMessageToHost({
-            command: 'openLinkExternally',
-            link: 'https://docs.tagspaces.org/extensions/text-editor/',
-          });
-        }}
+        helpLink="https://docs.tagspaces.org/extensions/text-editor/"
         menuItems={[
           {
             id: 'findId',
@@ -419,7 +404,6 @@ export const Editor: React.FC = () => {
             id: 'lineNumbersID',
             icon: <FormatListNumberedIcon />,
             name: t('toggleLineNumbers'),
-            //dataTID: 'lineNumbersTID',
             action: toggleLineNumbers,
           },
           {
@@ -448,12 +432,10 @@ export const Editor: React.FC = () => {
           },
           {
             id: 'print',
+            icon: <PrintIcon />,
             name: t('print'),
-            action: () => {
-              printMonacoEditorContent(getContent());
-            },
+            action: () => printMonacoEditorContent(getContent()),
           },
-          { id: 'about', name: t('about'), action: () => {} },
         ]}
       />
     </>

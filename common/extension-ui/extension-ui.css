@@ -1,0 +1,9 @@
+body {
+  margin: 0;
+}
+
+@media print {
+  #extFabMenu {
+    display: none;
+  }
+}

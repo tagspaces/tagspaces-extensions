@@ -25,9 +25,9 @@ export default function MindMapViewer(props: Props) {
   const isDark = theme.palette.mode === 'dark';
   // const [value, setValue] = useState('');
   // Ref for SVG element
-  const refSvg: any = useRef();
+  const refSvg: any = useRef(null);
   // Ref for markmap object
-  const refMm: any = useRef();
+  const refMm: any = useRef(null);
 
   useEffect(() => {
     // Create markmap and save to refMm

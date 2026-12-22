@@ -41,7 +41,7 @@ export const SearchDialogContextProvider = ({
   const searchTxt = useRef<string | undefined>(undefined);
 
   // eslint-disable-next-line no-unused-vars
-  const [ignored, forceUpdate] = useReducer((x) => x + 1, 0, undefined);
+  const [ignored, forceUpdate] = useReducer((x: number) => x + 1, 0);
 
   function openDialog(txt: string | undefined) {
     open.current = true;

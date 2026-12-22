@@ -13,10 +13,7 @@ import { MilkdownEditor } from './Editor';
 import { CodeMirror } from '@tagspaces/tagspaces-codemirror';
 import type { CodeMirrorRef } from '@tagspaces/tagspaces-codemirror';
 import type { MilkdownRef } from './useCrepeHandler';
-import {
-  ColorModeContext,
-  useEventListener,
-} from '@tagspaces/tagspaces-extension-ui';
+import { useEventListener } from '../../common/extension-ui';
 import { SearchDialogContextProvider } from './dialogs/SearchDialogContextProvider';
 
 interface Props {
@@ -44,13 +41,12 @@ function App(props: Props) {
   const milkdownRef = React.useRef<MilkdownRef>(null);
   const codeMirrorRef = React.useRef<CodeMirrorRef>(null);
   const [mode, setMode] = React.useState('Milkdown');
-  const [ignored, forceUpdate] = useReducer((x) => x + 1, 0);
+  const [ignored, forceUpdate] = useReducer((x: number) => x + 1, 0);
   const [frontmatter, setFrontmatter] = useState<string | null>(null);
   const [showFrontmatter, setShowFrontmatter] = useState<boolean>(false);
   const frontmatterRef = React.useRef(null as string | null);
   //const [isFilterVisible, setFilterVisible] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const colorMode = React.useContext(ColorModeContext);
 
   // @ts-ignore
   //const readOnly = () => !window.editMode;
@@ -67,16 +63,6 @@ function App(props: Props) {
   useEventListener('contentLoaded', () => {
     console.log('contentLoaded: event triggered');
     forceUpdate();
-  });
-
-  useEventListener('themeChanged', () => {
-    console.log('themeChanged: event triggered');
-    // @ts-ignore
-    console.log('themeChanged: ' + window.theme + ' event triggered');
-    // @ts-ignore
-    colorMode.setMode(window.theme === 'dark' ? 'dark' : 'light');
-    // @ts-ignore
-    //milkdownRef.current.setDarkMode(window.theme && window.theme === 'dark');
   });
 
   /*useEventListener('keydown', (event: Event) => {
@@ -445,8 +431,6 @@ function App(props: Props) {
         toggleViewSource={toggleViewSource}
         setFilterVisible={() => {
           if (!milkdownRef.current) return;
-          // Close the FAB menu by clicking its backdrop (MainMenu doesn't expose a close API)
-          (document.querySelector('.MuiBackdrop-root') as HTMLElement | null)?.click();
           milkdownRef.current.openSearchDialog();
         }}
         getContent={getContent}

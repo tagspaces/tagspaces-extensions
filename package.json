@@ -12,6 +12,7 @@
     "archive-viewer/",
     "canvas-viewer/",
     "common/",
+    "!common/extension-ui/",
     "document-viewer/",
     "ebook-viewer/",
     "html-editor/",

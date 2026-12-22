@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-const prefix = `monaco-editor/esm/vs`;
+const prefix = `monaco-editor`;
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -21,6 +21,22 @@ export default defineConfig(({ mode }) => {
           },
         },
       },
+    },
+    resolve: {
+      // ../common/extension-ui is imported as source: resolve its
+      // dependencies from this extension's node_modules
+      dedupe: [
+        'react',
+        'react-dom',
+        'react-i18next',
+        '@mui/material',
+        '@mui/icons-material',
+        '@emotion/react',
+        '@emotion/styled',
+      ],
+    },
+    server: {
+      fs: { allow: ['.', '../common'] },
     },
     plugins: [react()],
   };

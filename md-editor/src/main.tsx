@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { getParameterByName } from './utils';
 import App from './App';
 import './i18n';
-import { MUIThemeProvider } from '@tagspaces/tagspaces-extension-ui';
+import { MUIThemeProvider } from '../../common/extension-ui';
 
 const root$ = document.getElementById('app');
 if (!root$) throw new Error('No root element found');

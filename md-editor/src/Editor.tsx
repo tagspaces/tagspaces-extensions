@@ -12,7 +12,7 @@ import {
   combineFrontmatter,
 } from './utils';
 import { replaceAll } from '@milkdown/utils';
-import { useEventListener } from '@tagspaces/tagspaces-extension-ui';
+import { useEventListener } from '../../common/extension-ui';
 import React, { useEffect, useRef, useState } from 'react';
 import AppConfig from '@tagspaces/tagspaces-common/AppConfig';
 import Menu from '@mui/material/Menu';

@@ -10,7 +10,7 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import Dialog from '@mui/material/Dialog';
 import Slider from '@mui/material/Slider';
-import DialogCloseButton from './DialogCloseButton';
+import { DialogCloseButton } from '../../common/extension-ui';
 import { useTranslation } from 'react-i18next';
 
 interface Props {

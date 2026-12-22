@@ -29,9 +29,15 @@ interface Props {
 }
 
 function DraggablePaper(props: PaperProps) {
+  // nodeRef: React 19 removed findDOMNode, which react-draggable uses without it
+  const nodeRef = useRef<HTMLDivElement>(null);
   return (
-    <Draggable handle="#search-dialog-handle" cancel={'[class*="MuiDialogContent-root"]'}>
-      <Paper {...props} />
+    <Draggable
+      nodeRef={nodeRef as React.RefObject<HTMLElement>}
+      handle="#search-dialog-handle"
+      cancel={'[class*="MuiDialogContent-root"]'}
+    >
+      <Paper {...props} ref={nodeRef} />
     </Draggable>
   );
 }
@@ -434,6 +440,7 @@ function SearchDialog(props: Props) {
                   <InputAdornment position="end">
                     <Button
                       data-tid="replaceAllTID"
+                      variant="text"
                       size="small"
                       onClick={() => {
                         if (
