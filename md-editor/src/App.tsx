@@ -5,7 +5,11 @@ import Menu from './Menu';
 import EasySpeech from 'easy-speech';
 import { extractContainingDirectoryPath } from '@tagspaces/tagspaces-common/paths';
 import SettingsDialog from './SettingsDialog';
-import { sendMessageToHost, combineFrontmatter } from './utils';
+import {
+  sendMessageToHost,
+  combineFrontmatter,
+  getParameterByName,
+} from './utils';
 import FrontmatterPanel from './FrontmatterPanel';
 import { MilkdownProvider } from '@milkdown/react';
 import { ProsemirrorAdapterProvider } from '@prosemirror-adapter/react';
@@ -30,7 +34,9 @@ function App(props: Props) {
 
   const languages = React.useRef<string[] | null>(null);
   const language = React.useRef<string>(
-    getSettings('speechLanguage') || i18n.language
+    // the requested locale, not i18n.language: i18next reports 'en' for locales
+    // without extension translations (e.g. 'cs'), which would pick an English voice
+    getSettings('speechLanguage') || getParameterByName('locale') || i18n.language
   );
   const allVoices = React.useRef<SpeechSynthesisVoice[] | null>(null);
   const voices = React.useRef<SpeechSynthesisVoice[] | null>(null);

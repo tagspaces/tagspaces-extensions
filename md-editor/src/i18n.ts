@@ -6,6 +6,7 @@ import i18n from 'i18next';
 import en from '../../common/locales/en/ns.extension.json';
 import bg from '../../common/locales/bg/ns.extension.json';
 import ca from '../../common/locales/ca/ns.extension.json';
+import cs from '../../common/locales/cs/ns.extension.json';
 import da_DK from '../../common/locales/da_DK/ns.extension.json';
 import de_DE from '../../common/locales/de_DE/ns.extension.json';
 import el from '../../common/locales/el/ns.extension.json';
@@ -34,12 +35,14 @@ import vi from '../../common/locales/vi/ns.extension.json';
 import zh_CN from '../../common/locales/zh_CN/ns.extension.json';
 import zh_HK from '../../common/locales/zh_HK/ns.extension.json';
 import zh_TW from '../../common/locales/zh_TW/ns.extension.json';
+import zh_Hant from '../../common/locales/zh-Hant/ns.extension.json';
 import { getParameterByName } from './utils';
 
 export const resources = {
   en: { translation: en },
   bg: { translation: bg },
   ca: { translation: ca },
+  cs: { translation: cs },
   da_DK: { translation: da_DK },
   de: { translation: de_DE },
   el: { translation: el },
@@ -69,12 +72,14 @@ export const resources = {
   zh_CN: { translation: zh_CN },
   zh_HK: { translation: zh_HK },
   zh_TW: { translation: zh_TW },
+  zh_Hant: { translation: zh_Hant },
 };
 
 export const supportedLngs = [
   'en',
   'bg',
   'ca',
+  'cs',
   'da_DK',
   'de',
   'el',
@@ -107,6 +112,7 @@ export const supportedLngs = [
   'zh_CN',
   'zh_HK',
   'zh_TW',
+  'zh_Hant',
 ];
 
 export const defaultNS = 'translation';
@@ -134,7 +140,6 @@ i18n
     ns: ['translation'],
     defaultNS,
     // load: 'languageOnly',
-    nonExplicitSupportedLngs: true,
     interpolation: {
       escapeValue: false, // not needed for react as it escapes by default
     },

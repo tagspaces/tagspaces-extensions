@@ -12,6 +12,7 @@
     "url": "https://www.tagspaces.org"
   },
   "license": "MIT",
+  "type": "module",
   "scripts": {
     "dev": "vite dev --host",
     "build": "tsc && vite build",
@@ -26,19 +27,19 @@
     "@emotion/styled": "11.14.1",
     "@mui/icons-material": "9.6.0",
     "@mui/material": "9.6.0",
-    "i18next": "^24.1.0",
+    "i18next": "27.2.13",
     "monaco-editor": "0.58.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-i18next": "^15.2.0"
+    "react-i18next": "18.0.3"
   },
   "devDependencies": {
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "5.1.2",
-    "prettier": "^2.7.1",
-    "typescript": "^5.7.2",
-    "vite": "7.3.1"
+    "@vitejs/plugin-react": "6.3.1",
+    "prettier": "3.10.3",
+    "typescript": "7.0.2",
+    "vite": "8.4.4"
   },
   "browserslist": {
     "production": [
