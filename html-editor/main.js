@@ -1,9 +1,11 @@
 /* Copyright (c) 2013-present The TagSpaces Authors.
  * Use of this source code is governed by the MIT license which can be found in the LICENSE.txt file. */
 
-/* globals $ DOMPurify isCordova sendMessageToHost initI18N getParameterByName */
+/* globals Jodit DOMPurify sendMessageToHost getParameterByName getBase64Image registerTagSpacesButtons */
 
 let htmlEditor;
+// true while a file is loaded into the editor, so this is not reported as an edit
+let isLoading = false;
 let currentFilePath;
 
 // Sanitize untrusted HTML before it is inserted into the live DOM (on load) or
@@ -18,6 +20,7 @@ function sanitizeEditorHtml(htmlFragment) {
   if (typeof DOMPurify !== 'undefined' && DOMPurify.sanitize) {
     return DOMPurify.sanitize(htmlFragment, {
       ADD_ATTR: [
+        'target',
         'data-sourceurl',
         'data-screenshot',
         'data-scrappedon',
@@ -25,6 +28,12 @@ function sanitizeEditorHtml(htmlFragment) {
         'data-createdwith',
       ],
       ADD_TAGS: ['video', 'audio', 'source'],
+      // DOMPurify's default protocols plus ts: and file:, otherwise the href of
+      // TagSpaces links is removed
+      ALLOWED_URI_REGEXP:
+        /^(?:(?:(?:f|ht)tps?|mailto|tel|callto|sms|cid|xmpp|matrix|ts|file):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i,
+      // Keeps a <style> which is the first element of the content
+      FORCE_BODY: true,
     });
   }
   // Fallback if DOMPurify failed to load: strip scripts AND inline handlers.
@@ -33,162 +42,302 @@ function sanitizeEditorHtml(htmlFragment) {
     .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
 }
 
+// Maps the locales of TagSpaces to the ones supported by Jodit
+function getEditorLanguage() {
+  const locale = (getParameterByName('locale') || 'en')
+    .toLowerCase()
+    .replace('-', '_');
+  const aliases = {
+    nb: 'no',
+    uk: 'ua',
+    cs: 'cs_cz',
+    pt: 'pt_br',
+    zh: 'zh_cn',
+    zh_hant: 'zh_tw',
+    zh_hk: 'zh_tw',
+  };
+  const lang = locale.split('_')[0];
+  return (
+    [aliases[locale], locale, aliases[lang], lang].find(
+      (l) => l && Jodit.lang[l],
+    ) || 'en'
+  );
+}
+
+function escapeText(text) {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\r?\n/g, '<br>');
+}
+
+function insertImageFile(editor, file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = editor.createInside.element('img');
+    img.src = reader.result;
+    editor.s.insertNode(img);
+  };
+  reader.readAsDataURL(file);
+}
+
+function registerShortcuts(editor) {
+  const add = (keys, command, value) => {
+    const name = 'ts' + command + (value || '');
+    editor.registerCommand(name, {
+      exec: () => {
+        editor.execCommand(command, false, value);
+        return false;
+      },
+      hotkeys: keys.flatMap((key) => ['ctrl+' + key, 'cmd+' + key]),
+    });
+  };
+  add(['0'], 'formatBlock', 'p');
+  ['1', '2', '3', '4', '5', '6'].forEach((level) =>
+    add([level], 'formatBlock', 'h' + level),
+  );
+  add(['shift+l'], 'justifyLeft');
+  add(['shift+e'], 'justifyCenter');
+  add(['shift+r'], 'justifyRight');
+  add(['shift+j'], 'justifyFull');
+  add(['enter'], 'insertHorizontalRule');
+  add(['\\'], 'removeFormat');
+}
+
 function initEditor() {
-  let toolbar = [
-    ['todo', ['checkbox', 'toggleSelectAllButton']],
-    ['style', ['style']],
-    ['color', ['color']],
-    ['font', ['bold', 'italic', 'underline']],
-    ['font2', ['superscript', 'subscript', 'strikethrough', 'clear']],
-    ['fontname', ['fontname']],
-    ['fontsize', ['fontsize']],
-    ['para', ['ul', 'ol', 'paragraph']],
-    ['height', ['height']],
-    ['table', ['table']],
-    ['insert', ['link', 'tslink', 'picture', 'hr']], // 'video',
-    ['view', ['codeview']], // 'fullscreen',
-    ['help', ['help']],
+  registerTagSpacesButtons();
+
+  const buttons = [
+    'tsCheckbox',
+    'tsToggleCheckboxes',
+    '|',
+    'undo',
+    'redo',
+    '|',
+    'paragraph',
+    'brush',
+    'bold',
+    'italic',
+    'underline',
+    '|',
+    'superscript',
+    'subscript',
+    'strikethrough',
+    'eraser',
+    '|',
+    'font',
+    'fontsize',
+    'lineHeight',
+    '|',
+    'ul',
+    'ol',
+    'align',
+    'outdent',
+    'indent',
+    '|',
+    'table',
+    'link',
+    'tsLink',
+    'image',
+    'hr',
+    '|',
+    'find',
+    'source',
+  ];
+  const buttonsSmall = [
+    'tsCheckbox',
+    'tsToggleCheckboxes',
+    'undo',
+    'redo',
+    'brush',
+    'paragraph',
+    'ul',
+    'ol',
+    'align',
+    'bold',
+    'italic',
+    'underline',
+    'fontsize',
+    'image',
+    'link',
+    'tsLink',
+    'hr',
+    'table',
   ];
 
-  if (isCordova) {
-    toolbar = [
-      ['todo', ['checkbox', 'toggleSelectAllButton']],
-      ['color', ['color']],
-      ['style', ['style']],
-      ['para', ['paragraph', 'ul', 'ol']],
-      ['font', ['bold', 'italic', 'underline']],
-      // ['font2', ['superscript', 'subscript', 'strikethrough', 'clear']],
-      ['fontsize', ['fontsize']],
-      // ['height', ['height']],
-      ['insert', ['picture', 'link', 'tslink', 'hr']],
-      ['table', ['table']],
-      // ['view', ['codeview']]
-    ];
-  }
+  const element = document.createElement('textarea');
+  document.getElementById('documentContent').appendChild(element);
 
-  const keyMapping = {
-    pc: {
-      ENTER: 'insertParagraph',
-      'CTRL+Z': 'undo',
-      'CTRL+Y': 'redo',
-      TAB: 'tab',
-      'SHIFT+TAB': 'untab',
-      'CTRL+B': 'bold',
-      'CTRL+I': 'italic',
-      'CTRL+U': 'underline',
-      'CTRL+SHIFT+S': 'strikethrough',
-      'CTRL+BACKSLASH': 'removeFormat',
-      'CTRL+SHIFT+L': 'justifyLeft',
-      'CTRL+SHIFT+E': 'justifyCenter',
-      'CTRL+SHIFT+R': 'justifyRight',
-      'CTRL+SHIFT+J': 'justifyFull',
-      'CTRL+SHIFT+NUM7': 'insertUnorderedList',
-      'CTRL+SHIFT+NUM8': 'insertOrderedList',
-      'CTRL+SHIFT+TAB': 'outdent',
-      'CTRL+TAB': 'indent',
-      'CTRL+NUM0': 'formatPara',
-      'CTRL+NUM1': 'formatH1',
-      'CTRL+NUM2': 'formatH2',
-      'CTRL+NUM3': 'formatH3',
-      'CTRL+NUM4': 'formatH4',
-      'CTRL+NUM5': 'formatH5',
-      'CTRL+NUM6': 'formatH6',
-      'CTRL+ENTER': 'insertHorizontalRule',
-      'CTRL+K': 'linkDialog.show',
+  htmlEditor = Jodit.make(element, {
+    height: '100%',
+    theme: getParameterByName('theme') === 'dark' ? 'dark' : 'default',
+    language: getEditorLanguage(),
+    autofocus: true,
+    showCharsCounter: false,
+    showWordsCounter: false,
+    showXPathInStatusbar: false,
+    buttons,
+    buttonsMD: buttons,
+    buttonsSM: buttonsSmall,
+    buttonsXS: buttonsSmall,
+    // Keep the markup of the opened file as it is, only the sanitizing is needed
+    cleanHTML: {
+      sanitizer: sanitizeEditorHtml,
+      removeEmptyElements: false,
+      fillEmptyParagraph: false,
+      singleQuotesInFontFamily: false,
+      replaceNBSP: false,
+      replaceOldTags: false,
+      denyTags: false,
+      safeLinksTarget: false,
+      sandboxIframesInContent: false,
+      convertUnsafeEmbeds: false,
     },
-
-    mac: {
-      ENTER: 'insertParagraph',
-      'CMD+Z': 'undo',
-      'CMD+SHIFT+Z': 'redo',
-      TAB: 'tab',
-      'SHIFT+TAB': 'untab',
-      'CMD+B': 'bold',
-      'CMD+I': 'italic',
-      'CMD+U': 'underline',
-      'CMD+SHIFT+S': 'strikethrough',
-      'CMD+BACKSLASH': 'removeFormat',
-      'CMD+SHIFT+L': 'justifyLeft',
-      'CMD+SHIFT+E': 'justifyCenter',
-      'CMD+SHIFT+R': 'justifyRight',
-      'CMD+SHIFT+J': 'justifyFull',
-      'CMD+SHIFT+NUM7': 'insertUnorderedList',
-      'CMD+SHIFT+NUM8': 'insertOrderedList',
-      'CMD+SHIFT+TAB': 'outdent',
-      'CMD+TAB': 'indent',
-      'CMD+NUM0': 'formatPara',
-      'CMD+NUM1': 'formatH1',
-      'CMD+NUM2': 'formatH2',
-      'CMD+NUM3': 'formatH3',
-      'CMD+NUM4': 'formatH4',
-      'CMD+NUM5': 'formatH5',
-      'CMD+NUM6': 'formatH6',
-      'CMD+ENTER': 'insertHorizontalRule',
-      'CMD+K': 'linkDialog.show',
-    },
-  };
-
-  htmlEditor.summernote({
-    focus: true,
-    height: '200px',
-    disableDragAndDrop: true,
-    toolbar,
-    keyMap: keyMapping,
-    callbacks: {
-      onChange: () => {
-        sendMessageToHost({ command: 'contentChangedInEditor', filepath: '' });
-      },
-      onKeydown: (event) => {
-        if (
-          (event.ctrlKey || event.metaKey) &&
-          event.key.toLowerCase() === 's' &&
-          currentFilePath
-        ) {
-          event.stopPropagation();
-          event.preventDefault();
-          sendMessageToHost({
-            command: 'saveDocument',
-            filepath: currentFilePath,
-          });
-        }
-      },
-      // https://github.com/summernote/summernote/issues/4170#issuecomment-1131462798
-      onInit: function () {
-        $("button[data-toggle='dropdown']").each(function (index) {
-          $(this).removeAttr('data-toggle').attr('data-bs-toggle', 'dropdown');
-        });
-      },
-    },
+    disablePlugins: [
+      'wrap-nodes',
+      'iframe',
+      'video',
+      'drag-and-drop',
+      'drag-and-drop-element',
+      'speech-recognize',
+      'ai-assistant',
+      'powered-by-jodit',
+    ],
+    // The default ace editor and the beautifier are loaded from a CDN
+    sourceEditor: 'area',
+    beautifyHTML: false,
+    // blob: images are blocked by the CSP
+    imageProcessor: { replaceDataURIToBlobIdInView: false },
+    enableDragAndDropFileToEditor: false,
+    uploader: { insertImageAsBase64URI: true },
+    imageDefaultWidth: null, // keep the original size
+    link: { modeClassName: false, noFollowCheckbox: false },
+    askBeforePasteHTML: false,
+    askBeforePasteFromWord: false,
+    defaultActionOnPasteFromWord: 'insert_as_text', // clean up the Word markup
   });
 
-  // Hiding the statusbar
-  $('.note-statusbar').hide();
-  // extending the height of the editor to window height initially and on window resize
-  $('.note-editable').height(window.innerHeight - 80);
-  $(window).on('resize', () => {
-    $('.note-editable').height(window.innerHeight - 80);
-    // console.log(window.innerHeight);
+  // Inserted HTML (clipboard, dialogs) is parsed by Jodit in the live document
+  // and does not pass the sanitizer above, so sanitize it before that.
+  const insertHTML = htmlEditor.s.insertHTML.bind(htmlEditor.s);
+  htmlEditor.s.insertHTML = (html, ...args) =>
+    insertHTML(
+      typeof html === 'string' ? sanitizeEditorHtml(html) : html,
+      ...args,
+    );
+
+  htmlEditor.e.on('beforePaste', (event) => {
+    const data = event.clipboardData;
+    const image =
+      data &&
+      !data.getData('text/html') &&
+      [...data.files].find((file) => file.type.startsWith('image/'));
+    if (image) {
+      insertImageFile(htmlEditor, image);
+      return false;
+    }
+  });
+  // Plain text containing tags is pasted as text and not as HTML
+  htmlEditor.e.on('processPaste', (event, text) => {
+    const data = event.clipboardData;
+    if (data && !data.getData('text/html')) {
+      return escapeText(text);
+    }
+  });
+
+  registerShortcuts(htmlEditor);
+
+  htmlEditor.e.on('change', () => {
+    if (!isLoading) {
+      sendMessageToHost({ command: 'contentChangedInEditor', filepath: '' });
+    }
   });
 }
 
-let sourceURL = '';
+document.addEventListener(
+  'keydown',
+  (event) => {
+    if (
+      (event.ctrlKey || event.metaKey) &&
+      !event.shiftKey &&
+      event.key.toLowerCase() === 's' &&
+      currentFilePath
+    ) {
+      event.stopPropagation();
+      event.preventDefault();
+      sendMessageToHost({ command: 'saveDocument', filepath: currentFilePath });
+    }
+  },
+  true,
+);
+
+// The iframe of the host has no allow-forms permission, so the browser blocks
+// the submitting of the forms in the dialogs of Jodit (link, image URL) without
+// firing the submit event. Pressing Enter in a field also clicks the button.
+document.addEventListener(
+  'click',
+  (event) => {
+    const button = event.target.closest('button[type="submit"]');
+    if (button && button.form) {
+      event.preventDefault();
+      button.form.dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true }),
+      );
+    }
+  },
+  true,
+);
+
+function setCheckboxesDisabled(html, disabled) {
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  const checkboxes = template.content.querySelectorAll('.tsCheckBox');
+  if (checkboxes.length === 0) {
+    return html;
+  }
+  checkboxes.forEach((checkbox) => {
+    if (disabled) {
+      checkbox.setAttribute('disabled', 'disabled');
+    } else {
+      checkbox.removeAttribute('disabled');
+    }
+  });
+  return template.innerHTML;
+}
+
+function getEditorValue() {
+  if (htmlEditor.getRealMode() === Jodit.MODE_SOURCE) {
+    // The source view is synchronized with a delay, so read it directly
+    const source = htmlEditor.container.querySelector(
+      'textarea.jodit-source__mirror',
+    );
+    if (source) {
+      return source.value;
+    }
+  }
+  return htmlEditor.value;
+}
+
 let currentContent;
-let scrappedOn = '';
-let screenshotDataURL = '';
-let createdWith = '';
-let createdOn = '';
+
+const bodyRegex = /<body[^>]*>([^]*)<\/body>/i;
+
+// Returns the opening body tag of the current file with its attributes, such as
+// class, style or the data-* metadata of the web clips
+function getBodyTag() {
+  const [tag] = currentContent.match(/<body[^>]*>/i) || ['<body>'];
+  const { body } = new DOMParser().parseFromString(tag, 'text/html');
+  // The sanitizer drops the body tag, so its attributes are moved to a div
+  const div = sanitizeEditorHtml(
+    body.outerHTML.replace(/^<body/, '<div').replace(/<\/body>$/, '</div>'),
+  );
+  return div.replace(/^<div/, '<body').replace(/<\/div>$/, '');
+}
 
 function getContent() {
   // console.log('Getting text content from editor.');
-  $('.note-editable .tsCheckBox').each((index, checkbox) => {
-    $(checkbox).attr('disabled', 'disabled');
-  });
-
-  const content = $('.note-editable').html();
-
-  $('.note-editable .tsCheckBox').each((index, checkbox) => {
-    $(checkbox).attr('disabled', false);
-  });
+  const content = setCheckboxesDisabled(getEditorValue(), true);
 
   // Clean content
 
@@ -222,100 +371,25 @@ function getContent() {
   });
   // end saving all images
 
-  cleanedContent = `
-    <body 
-      ${sourceURL && ' data-sourceurl="' + sourceURL + '"'} 
-      ${scrappedOn && ' data-scrappedon="' + scrappedOn + '"'} 
-      ${screenshotDataURL && ' data-screenshot="' + screenshotDataURL + '"'} 
-      ${createdWith && ' data-createdwith="' + createdWith + '"'} 
-      ${createdOn && ' data-createdon="' + createdOn + '"'} 
-    >
+  cleanedContent = `${getBodyTag()}
       ${cleanedContent}
-    </body>
-  `;
+    </body>`;
 
-  const indexOfBody = currentContent.indexOf('<body');
-  let htmlContent = '';
-  if (indexOfBody >= 0 && currentContent.indexOf('</body>') > indexOfBody) {
-    htmlContent = currentContent.replace(
-      /\<body[^>]*\>([^]*)\<\/body>/m,
-      cleanedContent,
-    ); // jshint ignore:line
-  } else {
-    htmlContent = cleanedContent;
+  if (bodyRegex.test(currentContent)) {
+    // as a function, because $& and similar have a meaning in a string
+    return currentContent.replace(bodyRegex, () => cleanedContent);
   }
-
-  return htmlContent;
+  return cleanedContent;
 }
 
 function setContent(content, filePath) {
-  currentContent = content;
+  currentContent = content || '';
   currentFilePath = filePath;
 
-  let bodyContent;
   let cleanedContent;
-  // const bodyRegex = /\<body[^>]*\>([^]*)\<\/body/m;
-  const bodyRegex = /<body[^>]*>((.|[\n\r])*)<\/body>/im;
+  const bodyMatch = currentContent.match(bodyRegex);
+  const bodyContent = bodyMatch ? bodyMatch[1] : currentContent;
 
-  if (content.length > 3) {
-    try {
-      bodyContent = content.match(bodyRegex)[1];
-    } catch (e) {
-      console.log('Error parsing the body of the HTML document. ' + e);
-      bodyContent = content;
-    }
-
-    try {
-      const scrappedOnRegex = /data-scrappedon="([^"]*)"/m;
-      scrappedOn = content.match(scrappedOnRegex)[1];
-    } catch (e) {
-      console.log(
-        'Error parsing the scrapping date from the HTML document. ' + e,
-      );
-    }
-
-    try {
-      const sourceURLRegex = /data-sourceurl="([^"]*)"/m;
-      sourceURL = content.match(sourceURLRegex)[1];
-    } catch (e) {
-      console.log('Error parsing the sourceurl from the HTML document. ' + e);
-    }
-
-    try {
-      const screenhotDataURLRegex = /data-screenshot="([^"]*)"/m;
-      screenshotDataURL = content.match(screenhotDataURLRegex)[1];
-    } catch (e) {
-      console.log('Error parsing the screenshot from the HTML document. ' + e);
-    }
-
-    try {
-      const createdWithRegex = /data-createdwith="([^"]*)"/m;
-      createdWith = content.match(createdWithRegex)[1];
-    } catch (e) {
-      console.log(
-        'Error parsing the created with from the HTML document. ' + e,
-      );
-    }
-
-    try {
-      const createOnRegex = /data-createdon="([^"]*)"/m;
-      createdOn = content.match(createOnRegex)[1];
-    } catch (e) {
-      console.log('Error parsing the create on from the HTML document. ' + e);
-    }
-
-    // var titleRegex = /\<title[^>]*\>([^]*)\<\/title/m;
-    // var titleContent = content.match( titleRegex )[1];
-
-    // removing all scripts from the document
-  } else {
-    // currentContent = TSCORE.Config.DefaultSettings.newHTMLFileContent;
-    try {
-      bodyContent = currentContent.match(bodyRegex)[1];
-    } catch (e) {
-      console.log('Error parsing the meta from the HTML document. ' + e);
-    }
-  }
   // Sanitize untrusted file content before it ever touches the live DOM.
   cleanedContent = sanitizeEditorHtml(bodyContent);
 
@@ -345,27 +419,14 @@ function setContent(content, filePath) {
   });
   // end saving all images
 
-  cleanedContent = `
-    <body 
-      ${sourceURL && ' data-sourceurl="' + sourceURL + '"'} 
-      ${scrappedOn && ' data-scrappedon="' + scrappedOn + '"'} 
-      ${screenshotDataURL && ' data-screenshot="' + screenshotDataURL + '"'} 
-      ${createdWith && ' data-createdwith="' + createdWith + '"'} 
-      ${createdOn && ' data-createdon="' + createdOn + '"'} 
-    >
-      ${cleanedContent}
-    </body>
-  `;
+  cleanedContent = setCheckboxesDisabled(cleanedContent, false);
 
-  htmlEditor = $('#documentContent');
-  htmlEditor.append(cleanedContent);
-
-  htmlEditor.find('.tsCheckBox').each((index, checkbox) => {
-    $(checkbox).removeAttr('disabled');
-  });
-
-  // Check if summernote is loaded
-  if (typeof htmlEditor.summernote === 'function') {
+  if (!htmlEditor) {
     initEditor();
   }
+  isLoading = true;
+  htmlEditor.value = cleanedContent;
+  // Undo should not go back to the state before the file was loaded
+  htmlEditor.history.clear();
+  isLoading = false;
 }

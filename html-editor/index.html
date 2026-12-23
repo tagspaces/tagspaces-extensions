@@ -12,72 +12,83 @@
     />
     <title>HTML Editor for TagSpaces</title>
     <link rel="stylesheet" href="../libs/bootstrap5/bootstrap.min.css" />
-    <link rel="stylesheet" href="libs/summernote/summernote-bs5.css" />
+    <link rel="stylesheet" href="libs/jodit/jodit.min.css" />
     <link rel="stylesheet" href="../common/common.css" />
     <style>
+      html,
+      body {
+        height: 100%;
+      }
+
       body {
         overflow: hidden;
         padding: 0 !important;
       }
 
-      .note-editor.note-frame {
-        border: none !important;
-        box-shadow: none !important;
-        font-size: var(--default-text-size);
-        color: var(--default-text-color) 1;
+      #documentContent {
+        height: 100%;
+      }
+
+      .jodit-container:not(.jodit_inline) {
+        border: none;
+        border-radius: 0;
         background-color: var(--default-background-color);
       }
 
-      .note-editor {
-        border-width: 0 !important;
-        height: 90%;
+      .jodit-container:not(.jodit_inline) .jodit-workplace {
+        border: none;
       }
 
-      .note-codable {
-        overflow: auto;
+      .jodit-status-bar {
+        display: none !important;
       }
 
-      .note-editable {
-        overflow: auto;
+      #documentContent .jodit-wysiwyg {
+        font-size: var(--default-text-size);
+        color: var(--text-color);
+        background-color: var(--background-color);
+        /* space for the floating menu button */
+        padding-bottom: 80px !important;
       }
 
-      .note-editing-area h1 {
+      .jodit-wysiwyg h1 {
         font-size: 22px;
       }
 
-      .note-editing-area h2 {
+      .jodit-wysiwyg h2 {
         font-size: 20px;
       }
 
-      .note-editing-area h3 {
+      .jodit-wysiwyg h3 {
         font-size: 18px;
       }
 
-      .note-editing-area h4 {
+      .jodit-wysiwyg h4 {
         font-size: 16px;
       }
 
-      .note-editing-area h5 {
+      .jodit-wysiwyg h5 {
         font-size: 14px;
       }
 
-      .note-editing-area h6 {
+      .jodit-wysiwyg h6 {
         font-size: 12px;
         font-weight: bold;
       }
 
-      .note-editing-area img {
+      .jodit-wysiwyg img {
         max-width: 100%;
         height: auto;
+        /* common.css disables it, but images have to be selectable here */
+        pointer-events: auto;
       }
     </style>
-    <script src="../libs/jquery/dist/jquery.min.js"></script>
     <script src="../libs/bootstrap5/bootstrap.bundle.min.js"></script>
-    <script src="libs/summernote/summernote-bs5.min.js"></script>
-    <script src="libs/summernote-tagspaces-extensions.js"></script>
+    <script src="libs/jodit/jodit.min.js"></script>
     <script src="../libs/dompurify/dist/purify.min.js"></script>
     <script src="../libs/i18next/i18next.min.js"></script>
     <script src="../common/common.js"></script>
+    <script src="tagspaces-buttons.js"></script>
     <script src="main.js"></script>
     <script>
       const filePath = getParameterByName('file');
