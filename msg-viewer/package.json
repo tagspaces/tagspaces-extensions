@@ -1,6 +1,6 @@
 {
   "name": "@tagspaces/msg-viewer",
-  "version": "1.0.260",
+  "version": "1.0.261",
   "description": "A TagSpaces extension allowing you to open and read Outlook email files (MSG).",
   "homepage": "https://www.tagspaces.org",
   "main": "main.js",

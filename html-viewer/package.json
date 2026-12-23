@@ -1,6 +1,6 @@
 {
   "name": "@tagspaces/html-viewer",
-  "version": "1.0.260",
+  "version": "1.0.261",
   "description": "A TagSpaces extension allowing opening of HTML files.",
   "homepage": "https://www.tagspaces.org",
   "main": "main.js",
